@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String        @unique
+  phone        String?
+  password     String
+  createdAt    DateTime      @default(now())
+  role         UserRole      @default(CLIENT)
+  counterparty Counterparty?
+}
+
+model Counterparty {
+  id        String     @id @default(uuid())
+  name      String
+  type      String
+  email     String?
+  phone     String?
+  createdAt DateTime   @default(now())
+  userId    String?    @unique
+  user      User?      @relation(fields: [userId], references: [id])
+  shipments Shipment[]
+}
+
+model Vehicle {
+  id          String        @id @default(uuid())
+  brand       String
+  model       String
+  plateNumber String        @unique
+  createdAt   DateTime      @default(now())
+  status      VehicleStatus @default(AVAILABLE)
+  shipments   Shipment[]
+}
+
+model Warehouse {
+  id        String @id @default(uuid())
+  name      String
+  city      String
+
+  latitude  Float?
+  longitude Float?
+
+  type      WarehouseType
+
+  createdAt DateTime @default(now())
+
+  shipments Shipment[]
+}
+
+model Shipment {
+  id               String             @id @default(uuid())
+  status           String             @default("Новая")
+  createdAt        DateTime           @default(now())
+  comment          String?
+  customerId       String
+  vehicleId        String?
+  boxes            Int                @default(0)
+  loadingDate      DateTime
+  loadingTime      String
+  origin           String
+  pallets          Int                @default(0)
+  unloadingDate    DateTime
+  number           Int                @unique @default(autoincrement())
+  cargoReadiness   String?
+  deliveryType     String             @default("BOXES")
+  isDone           Boolean            @default(false)
+  needsPalletizing Boolean            @default(false)
+  sum              Int                @default(0)
+  warehouseId      String
+  weight           Int                @default(0)
+  isRead           Boolean            @default(false)
+  customer         Counterparty       @relation(fields: [customerId], references: [id])
+  vehicle          Vehicle?           @relation(fields: [vehicleId], references: [id])
+  warehouse        Warehouse          @relation(fields: [warehouseId], references: [id])
+  documents        ShipmentDocument[]
+}
+
+model ShipmentDocument {
+  id         String   @id @default(uuid())
+  shipmentId String
+  type       String
+  fileName   String
+  fileUrl    String
+  createdAt  DateTime @default(now())
+  shipment   Shipment @relation(fields: [shipmentId], references: [id])
+}
+
+enum WarehouseType {
+  MOSCOW
+  REGION
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  ON_ROUTE
+  REPAIR
+}
+
+enum UserRole {
+  ADMIN
+  CLIENT
+}
